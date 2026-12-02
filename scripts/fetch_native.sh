@@ -66,6 +66,24 @@ if [ -z "$MODE" ]; then
 fi
 
 # --------------------------------------------------------------- 公共函数
+# 全局临时目录，退出时清理
+TMP_DIR=""
+cleanup() {
+  if [ -n "$TMP_DIR" ] && [ -d "$TMP_DIR" ]; then
+    rm -rf "$TMP_DIR"
+  fi
+}
+trap cleanup EXIT
+
+# Git Bash 下 Python 需要原生 Windows 路径
+to_win_path() {
+  if command -v cygpath >/dev/null 2>&1; then
+    cygpath -w "$1"
+  else
+    printf '%s' "$1"
+  fi
+}
+
 install_from_dir() {
   local src="$1"
   echo "==> 安装 native 依赖"
@@ -91,31 +109,32 @@ install_from_dir() {
 
 # --------------------------------------------------------------- Release 路径
 fetch_from_release() {
-  local url
-  url="https://github.com/$(git -C "$REPO_ROOT" config --get remote.origin.url 2>/dev/null \
-        | sed -E 's#.*github\.com[/:]([^/]+)/(.+?)(\.git)?$#\1/\2#')"
-  if [ -z "$url" ] || [ "$url" = "https://github.com/" ]; then
+  local remote repo_slug url
+  remote="$(git -C "$REPO_ROOT" config --get remote.origin.url 2>/dev/null || true)"
+  # 归一化：https://github.com/owner/repo(.git) 或 git@github.com:owner/repo(.git)
+  repo_slug="$(printf '%s' "$remote" | sed -E 's#\.git$##; s#^https?://github\.com/##; s#^git@github\.com:##')"
+  if [ -z "$repo_slug" ] || [ "$repo_slug" = "$remote" ]; then
     echo "错误：无法从 git remote 推断仓库地址，请先设置 origin 或手动下载：" >&2
     echo "  https://github.com/<owner>/<repo>/releases/download/$RELEASE_TAG/$RELEASE_ASSET" >&2
     exit 1
   fi
-  local dl="https://github.com/$url/releases/download/$RELEASE_TAG/$RELEASE_ASSET"
+  url="https://github.com/$repo_slug/releases/download/$RELEASE_TAG/$RELEASE_ASSET"
   echo "==> 从 Release 下载"
-  echo "    $dl"
-  local tmp
-  tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  echo "    $url"
+  TMP_DIR="$(mktemp -d)"
+  local tmp="$TMP_DIR"
   if command -v curl >/dev/null 2>&1; then
-    curl -fL --progress-bar -o "$tmp/$RELEASE_ASSET" "$dl"
+    curl -fL --silent --show-error -o "$tmp/$RELEASE_ASSET" "$url"
   elif command -v wget >/dev/null 2>&1; then
-    wget -O "$tmp/$RELEASE_ASSET" "$dl"
+    wget -q -O "$tmp/$RELEASE_ASSET" "$url"
   else
     echo "错误：需要 curl 或 wget" >&2
     exit 1
   fi
+  echo "    已下载 $RELEASE_ASSET ($(wc -c < "$tmp/$RELEASE_ASSET") 字节)"
   echo "==> 解压"
   python3 - "$tmp/$RELEASE_ASSET" "$tmp/x" <<'PYEOF'
-import sys, zipfile, os
+import sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as z:
     z.extractall(sys.argv[2])
 PYEOF
@@ -129,9 +148,8 @@ fetch_from_apk() {
     exit 1
   fi
   echo "==> 从 APK 提取：$APK_PATH"
-  local tmp
-  tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  TMP_DIR="$(mktemp -d)"
+  local tmp="$TMP_DIR"
   python3 - "$(to_win_path "$APK_PATH")" "$tmp/x" <<'PYEOF'
 import sys, zipfile
 apk, out = sys.argv[1], sys.argv[2]
@@ -161,15 +179,6 @@ with zipfile.ZipFile(apk) as z:
         print('MISSING in apk: model', model)
 PYEOF
   install_from_dir "$tmp/x"
-}
-
-# Git Bash 下 Python 需要原生 Windows 路径
-to_win_path() {
-  if command -v cygpath >/dev/null 2>&1; then
-    cygpath -w "$1"
-  else
-    printf '%s' "$1"
-  fi
 }
 
 case "$MODE" in
