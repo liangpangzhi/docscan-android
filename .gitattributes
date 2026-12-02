@@ -1,0 +1,8 @@
+# 将部分文件标记为二进制，避免 git 尝试做文本差异
+*.so binary
+*.tflite binary
+*.apk binary
+*.dex binary
+*.png binary
+*.jpg binary
+*.zip binary

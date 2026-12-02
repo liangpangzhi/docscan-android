@@ -1,0 +1,59 @@
+# ---- 构建产物 ----
+app/build/
+build/
+*.apk
+*.apk.idsig
+*.aab
+*.dex
+*.class
+
+# ---- Release 资产（二进制走 Release 附件，不进版本库）----
+release-assets/*.apk
+release-assets/*.zip
+release-assets/*.aab
+
+# ---- 原生依赖与模型（OPPO 专有资产，不入版本库）----
+app/lib/arm64-v8a/*.so
+app/assets/*.tflite
+
+# ---- 签名材料（绝对不要提交）----
+*.jks
+*.keystore
+keystore/
+*.p12
+*.pem
+*.key
+google-services.json
+
+# ---- 反编译中间产物 ----
+smali/
+smali_classes*/
+unknown/
+original/
+apktool.yml
+resources.arsc
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ---- IDE ----
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# ---- 系统 ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- 日志与临时文件 ----
+*.log
+*.tmp
+*.bak
+*.orig
+*.rej

@@ -1,0 +1,61 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install build-tools
+        run: sdkmanager "build-tools;34.0.0" "platforms;android-34"
+
+      - name: Fetch native dependencies
+        # 原生引擎与模型是专有资产，不在仓库中，从 Release 下载
+        run: |
+          mkdir -p app/lib/arm64-v8a app/assets
+          curl -fL -o native.zip \
+            "https://github.com/${{ github.repository }}/releases/download/v1.0.0/docscan-native-v1.0.0.zip"
+          unzip -o native.zip -d app/
+
+      - name: Generate signing key
+        run: |
+          keytool -genkeypair -v \
+            -keystore debug.keystore \
+            -alias docscan \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass android -keypass android \
+            -dname "CN=DocScan CI, OU=CI, O=DocScan, L=, ST=, C=CN"
+
+      - name: Build
+        env:
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
+          KEYSTORE: debug.keystore
+          KEYSTORE_PASS: android
+          KEY_ALIAS: docscan
+        run: ./build.sh
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DocScan-apk
+          path: app/build/out/DocScan.apk
+          retention-days: 30

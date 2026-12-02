@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">文档扫描</string>
+
+    <string name="status_loading_model">正在加载识别模型…</string>
+    <string name="status_ready">准备就绪，将文档放入取景框</string>
+    <string name="status_detecting">正在识别文档…</string>
+    <string name="status_done">识别完成（%1$d ms）</string>
+    <string name="status_loading_image">正在读取图片…</string>
+    <string name="status_not_found">未检测到文档，请靠近后重试</string>
+    <string name="status_load_failed">图片读取失败</string>
+    <string name="status_capture_failed">拍摄失败</string>
+    <string name="status_camera_denied">未授予相机权限</string>
+    <string name="status_camera_error">相机不可用</string>
+    <string name="status_no_camera">未找到摄像头</string>
+    <string name="status_model_failed">模型加载失败</string>
+    <string name="status_native_failed">识别引擎加载失败</string>
+
+    <string name="btn_capture">拍照扫描</string>
+    <string name="btn_gallery">从相册选择</string>
+    <string name="btn_save">保存到相册</string>
+    <string name="btn_share">分享</string>
+    <string name="btn_retake">重新扫描</string>
+
+    <string name="toast_saved">已保存到相册</string>
+    <string name="toast_save_failed">保存失败</string>
+    <string name="toast_share_failed">分享失败</string>
+</resources>
